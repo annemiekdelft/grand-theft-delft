@@ -9,8 +9,9 @@
 canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%;outline:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}button:focus-visible{outline:3px solid #f0a52b;outline-offset:2px}
 #start{position:fixed;inset:0;background:#170b26 url(start.webp) center/cover no-repeat;transition:opacity .7s;z-index:5}@media(max-aspect-ratio:3/2){#start{background-size:contain}}
-#go{position:absolute;inset:0;width:100%;background:none}#go:focus-visible{outline-offset:-6px}
-#balk{position:absolute;left:0;right:0;bottom:0;height:6px;background:#0007;transition:opacity .5s}#balk i{display:block;height:100%;width:100%;background:#fff;transform:scaleX(var(--p,0));transform-origin:left;transition:transform .3s}#balk.klaar{opacity:0}
+#go{position:absolute;inset:0;width:100%;background:none}#go:focus-visible{outline:0}#go:focus-visible+#balk.klaar{color:#ffd23f}
+#start{--h:max(100vh,56.3vw)}@media(max-aspect-ratio:3/2){#start{--h:56.3vw}}
+#balk{position:absolute;left:0;right:0;top:calc(50% + var(--h)*.165);transform:translateY(-50%);text-align:center;pointer-events:none;font:700 max(24px,calc(var(--h)*.062))/1 'Alegreya Sans',system-ui,sans-serif;color:#fff;-webkit-text-stroke:.2em #000;paint-order:stroke fill;font-variant-numeric:tabular-nums;transition:opacity .4s}#balk.klaar{font-size:max(30px,calc(var(--h)*.085))}#go:hover+#balk.klaar{color:#ffd23f}
 #info{border:0;border-radius:6px;padding:22px 26px;max-width:min(60ch,calc(100vw - 32px));background:var(--wit);color:var(--inkt)}#info::backdrop{background:#0c1a3e99}#info h2{font:700 26px/1.1 Alegreya,serif;margin:0 0 10px}#info p{margin:0 0 12px}#info .klein{font-size:14px}#info form button{background:var(--blauw);color:#fff;padding:0 18px;border-radius:4px}
 .weg{opacity:0;pointer-events:none}
 #bord{position:fixed;left:20px;top:18px;background:var(--blauw);color:#fff;padding:7px 18px 8px;border-radius:4px;box-shadow:0 0 0 2px #fff inset,0 2px 10px #0004;font:700 21px/1.2 Alegreya,serif;border:3px solid var(--blauw)}
@@ -26,6 +27,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}button
 </head><body>
 <canvas id="c" tabindex="0" aria-label="3D-weergave van Delft"></canvas>
 <div id="hud" class="weg"><div id="bord">Markt</div><div id="pand"></div><canvas id="kaart" width="368" height="368"></canvas><div id="joy"><i></i></div><nav id="menu"></nav></div>
-<section id="start"><button id="go" aria-label="Laden"></button><div id="balk"><i></i></div></section>
+<section id="start"><button id="go" aria-label="Laden"></button><div id="balk">Laden 0%</div></section>
 <dialog id="info"><h2>Grand Theft Delft</h2><p>WASD of pijltjes om te lopen, Shift om te rennen, spatie om te springen, muis om rond te kijken, scroll om te zoomen, T voor het tijdstip, V voor vogelvlucht, Esc voor de muis.</p><p class="klein">Fanproject, niet verbonden aan of goedgekeurd door Rockstar Games of Take-Two Interactive. Bronnen: 3D BAG (tudelft3d en 3DGI, CC BY 4.0), BGT en BAG (Kadaster), luchtfoto (Beeldmateriaal Nederland via PDOK, CC BY 4.0). Voorbeeldfoto's voor de Markt: Wikimedia Commons, vooral Michiel1972 (CC BY-SA 3.0). Zaken en terrassen aan de Markt: © OpenStreetMap-bijdragers (ODbL). Gescande materialen: Poly Haven (CC0). De tegelwand in de Bonte Ossteeg is een eigen tekening, geïnspireerd op het werk van Hugo Kaagman.</p><form method="dialog"><button>Sluiten</button></form></dialog>
 <script type="module" src="main.js"></script></body></html>

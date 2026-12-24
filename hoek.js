@@ -8,7 +8,8 @@ const kop=`varying vec2 vB;uniform sampler2D bT,bL,bV;uniform float bM,bAan,bK;u
 function bakMat(bron,a,o={}){const m=bron.clone(),oud=o.kaal?null:bron.onBeforeCompile;m.vertexColors=false;m.side=T.FrontSide;m.emissiveIntensity=0;if(o.laag){m.polygonOffset=true;m.polygonOffsetFactor=-1.5;m.polygonOffsetUnits=-6}
  m.onBeforeCompile=(s,r)=>{oud?.call(m,s,r);Object.assign(s.uniforms,{bT:a.t,bL:a.l,bV:a.v,bM:a.m,bAan:aan,bK:sterk,bW:wie,bZon:zonU});
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 uvB;varying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=vec2(uvB.x,1.-uvB.y);');
-  let L=T.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )','#if 0'),i=L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),d=L.slice(i);
+  // lantaarns en terraslampen schijnen hier gewoon mee, anders ligt er 's avonds een donker vlak tussen de rest van de Markt
+  let L=T.ShaderChunk.lights_fragment_begin,i=L.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'),d=L.slice(i);
   d=d.replace(/getDirectionalLightInfo\([^;]*\);/,q=>q+'\nvec3 bC=directLight.color;').replace('RE_Direct( directLight','if(bAan>.5){float q=directLight.color.g/max(bC.g,1e-5);directLight.color=bC*min(bZ,mix(1.,q,bN));}\nRE_Direct( directLight');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+kop).replace('#include <color_fragment>','#include <color_fragment>\n'+(o.doek?'diffuseColor.rgb*=mix(vec3(1.),texture2D(bT,vB).rgb,.45);':'diffuseColor.rgb*=texture2D(bT,vB).rgb;'))
   .replace('#include <lights_fragment_begin>',`vec3 bP=cameraPosition-vViewPosition*mat3(viewMatrix);if(bAan>.5){bZ=texture2D(bV,vB).r;bZ=smoothstep(.04,.96,bZ);
@@ -21,7 +22,7 @@ function bakMat(bron,a,o={}){const m=bron.clone(),oud=o.kaal?null:bron.onBeforeC
     #endif
    }
    #endif`)};
- m.customProgramCacheKey=()=>(o.kaal?'':bron.customProgramCacheKey())+'hoek'+(o.kaal?1:0)+(o.doek?'d':'');return m}
+ m.customProgramCacheKey=()=>(o.kaal?'':bron.customProgramCacheKey())+'hoek'+(o.kaal?1:0)+(o.doek?'d':'')+'p';return m}
 export async function bouwHoek({lief,mats,mF}){
  const r=await fetch('hoek/vorm.bin');if(!r.ok)throw Error('hoek');const b=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),kl=new DataView(b).getUint32(0,true),K=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,kl))),G=new T.Group(),M=lief.M;
  const bron={22:M.bord,24:M.luifel,25:M.tegel,27:M.metaal,28:M.teak,29:M.weef,30:M.mat,31:M.doek,34:M.verf,36:M.in,37:M.glans,40:M.inh,41:M.donker,44:M.roest,0:mats[0],1:mats[1],4:mats[4],5:mats[5],9:mF,50:mF},gem=new Map();

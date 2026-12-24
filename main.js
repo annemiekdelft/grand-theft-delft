@@ -4,7 +4,9 @@ import * as X from './texturen.js';import * as O from './objecten.js';import {bo
 const $=i=>document.getElementById(i),go=$('go'),coarse=matchMedia('(pointer:coarse)').matches;
 // ---------- laden
 const total=5.6e6;let got=0;
-async function load(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),p=[];for(;;){const{done,value}=await rd.read();if(done)break;p.push(value);got+=value.length;go.textContent=`Laden… ${Math.min(99,got/total*100|0)}%`}return new Blob(p)}
+// al geklikt tijdens het laden? Dan start de game vanzelf zodra hij klaar is
+let vroeg=false;go.onclick=()=>{vroeg=true;go.style.cursor='progress'};go.style.cursor='progress';
+async function load(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),p=[];for(;;){const{done,value}=await rd.read();if(done)break;p.push(value);got+=value.length;$('balk').style.setProperty('--p',Math.min(.99,got/total))}return new Blob(p)}
 const js=async u=>JSON.parse(await(await load(u)).text());
 const gz=async u=>new Response((await load(u)).stream().pipeThrough(new DecompressionStream('gzip'))).json(); // kaartbestanden zijn ingepakt om ruimte te sparen
 async function unz(s){if(!s)return null;const b=Uint8Array.fromBase64?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
@@ -145,7 +147,7 @@ addEventListener('pointermove',e=>{if(document.pointerLockElement===c)kijk(e.mov
 const los=e=>{if(sleep?.id===e.pointerId)sleep=null;if(joy===e.pointerId){joy=null;J=[0,0];$('joy').firstChild.style.transform=''}};addEventListener('pointerup',los);addEventListener('pointercancel',los);$('joy').addEventListener('pointerdown',e=>{joy=e.pointerId});
 addEventListener('wheel',e=>{S.d=Math.max(1.8,Math.min(14,S.d*(1+Math.sign(e.deltaY)*.09)))},{passive:true});
 for(const n in plekken){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{naar(n);c.focus()};$('menu').append(b)}tb=document.createElement('button');tb.className='t';tb.title='Tijdstip wisselen (T)';tb.onclick=()=>{zet(ti+1);c.focus()};$('menu').append(tb);
-let vogel=false,vh=0;const vb=document.createElement('button');vb.className='t';vb.textContent='Vogelvlucht';vb.title='Van bovenaf kijken (V)';function vlucht(){vogel=!vogel;vh=S.yaw+Math.PI;vb.textContent=vogel?'Terug naar straat':'Vogelvlucht'}vb.onclick=()=>{vlucht();c.focus()};$('menu').append(vb);
+let vogel=false,vh=0;const vb=document.createElement('button');vb.className='t';vb.textContent='Vogelvlucht';vb.title='Van bovenaf kijken (V)';function vlucht(){vogel=!vogel;vh=S.yaw+Math.PI;vb.textContent=vogel?'Terug naar straat':'Vogelvlucht'}vb.onclick=()=>{vlucht();c.focus()};$('menu').append(vb);const ib=document.createElement('button');ib.textContent='Info';ib.title='Besturing en bronnen';ib.onclick=()=>$('info').showModal();$('menu').append(ib);
 // ---------- kaartje en borden
 const mk=$('kaart').getContext('2d');let bt=0;
 function bord(){let b='',d=1e9;for(const[x,z,n,k]of info.namen){let q=Math.hypot(x-S.x,z-S.z);if(k==='Water')continue;if(k==='Kunstwerk'){if(q>7)continue;q=0}if(q<d){d=q;b=n}}$('bord').textContent=b;
@@ -172,6 +174,6 @@ function maat(){const w=innerWidth,h=innerHeight;re.setSize(w,h,false);beeld.maa
 helderGlas(lief.glas);if(!coarse)await bouwHoek({lief,mats,mF}).then(()=>hoekKlaar=true,e=>console.warn('hoek uit Blender niet geladen',e));lichtOveral(sc);if(!coarse)bouwSplat({bomen:sc.children.filter(o=>/^boom(blad|stam)$/.test(o.name)),re,sc,lief,stukken:[{naam:'liefhebber',x:.25,y:0,hoek:0,b:16.5,d:18,urls:['splat/lief_0.bin','splat/lief_1.bin'],zone:p=>Math.hypot(buiten(p.x,-8,8.5),buiten(p.y,.2,4.2),buiten(p.z,p.x>2.4?4.2:1.2,19.5))},...STUKKEN.map(q=>({...q,urls:[`splat/${q.naam}_0.bin`,`splat/${q.naam}_1.bin`]}))],mensen:[sp.group,...lopers.map(l=>l.p.group)]}).then(s=>{splat=s;maat();if(window.delft)window.delft.splat=s},e=>console.warn('terras uit Blender-beelden niet geladen',e));zet(0);naar('De Liefhebber');if(document.fonts)document.fonts.ready.then(()=>{});
 var beurt=0,zitters=null; // gasten op de terrassen: overdag weg, net als in de Blender-beelden, zodat niemand verdwijnt als je dichterbij komt
 let oud=performance.now(),fps=60,ft=0;function lus(n){requestAnimationFrame(lus);const ms=n-oud;oud=n;const dt=Math.min(.05,ms/1000);if(!speelt)S.yaw+=dt*.03;tick(dt);if(ms<200){fps+=(1000/Math.max(ms,1)-fps)*.05;ft+=dt;if(ft>2.5&&speelt){ft=0;const o=pr;if(fps<(splat?.vol()?26:38))pr=Math.max(.7,pr*.86);else if(fps>57&&pr<Math.min(devicePixelRatio,2))pr=Math.min(pr*1.06,2);if(o!==pr){re.setPixelRatio(pr);maat()}}}}
-go.disabled=false;go.textContent='Begin de wandeling';go.onclick=()=>{speelt=true;$('start').classList.add('weg');$('hud').classList.remove('weg');naar('De Liefhebber');c.focus();lock()};
+$('balk').classList.add('klaar');go.setAttribute('aria-label','Start');go.style.cursor='pointer';const begin=()=>{if(speelt)return;speelt=true;$('start').classList.add('weg');$('hud').classList.remove('weg');naar('De Liefhebber');c.focus();lock()};go.onclick=begin;if(vroeg)begin();
 window.delft={S,toros,terr,lief,beeld,mk_,open_,bereik,lopers,vrij,huis,hoogte,tick,naar,zet,re,cam,sc,T_,past,info:()=>({fps,pr,calls:re.info.render.calls,tris:re.info.render.triangles})};
 requestAnimationFrame(lus);

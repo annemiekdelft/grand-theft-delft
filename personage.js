@@ -31,7 +31,7 @@ export class Personage{
     this.t=Math.random()*6;this.m=0;this.ren=0}
   update(dt,v,lucht=0){const S=Math.sin,m=this.m+=((Math.min(v/1.5,1))-this.m)*Math.min(1,dt*9),r=this.ren+=((Math.min(Math.max((v-2)/3.4,0),1))-this.ren)*Math.min(1,dt*7);
     this.t+=dt*(v<.1?1:v*(3.75-1.65*r)+.4);const t=this.t;
-    for(const[b,q,f,s]of this.been){const p=t+(s>0?Math.PI:0),sw=S(p);b.rotation.x=-(sw*(.46+.42*r)+.12*r)*m;q.rotation.x=(Math.max(0,S(p+1.15+.2*r))**1.4*(.85+.9*r)+.06)*m;f.rotation.x=(Math.max(0,-sw)*.42-Math.max(0,sw)*.22)*m;if(lucht){b.rotation.x=s>0?-.75:.2;q.rotation.x=.8}}
-    for(const[a,e,s]of this.arm){const p=t+(s>0?0:Math.PI);a.rotation.x=-S(p)*(.38+.55*r)*m+.02;a.rotation.z=s*(.09+.07*r+.012*S(this.t*1.4)*(1-m));e.rotation.x=-(.14+(.22+1.15*r)*m+Math.max(0,S(p))*.25*m)}
+    for(const[b,q,f,s]of this.been){const p=t+(s>0?Math.PI:0),sw=S(p);b.rotation.z=0;b.rotation.x=-(sw*(.46+.42*r)+.12*r)*m;q.rotation.x=(Math.max(0,S(p+1.15+.2*r))**1.4*(.85+.9*r)+.06)*m;f.rotation.x=(Math.max(0,-sw)*.42-Math.max(0,sw)*.22)*m;if(lucht){b.rotation.x=s>0?-.75:.2;q.rotation.x=.8}}
+    for(const[a,e,s]of this.arm){const p=t+(s>0?0:Math.PI);a.rotation.y=e.rotation.y=e.rotation.z=0;a.rotation.x=-S(p)*(.38+.55*r)*m+.02;a.rotation.z=s*(.09+.07*r+.012*S(this.t*1.4)*(1-m));e.rotation.x=-(.14+(.22+1.15*r)*m+Math.max(0,S(p))*.25*m)}
     this.heup.position.y=.93+(Math.abs(S(t+.35))*.038*(1+r)-.03)*m;this.heup.rotation.y=S(t)*.09*m;this.romp.rotation.set(.03+.15*r*m+S(performance.now()/900)*.012*(1-m),-S(t)*.17*m,0);this.hoofd.rotation.set(-.12*r*m,S(t)*.08*m,0);this.rok.scale.set(1+.05*m,1,1+.22*m+.12*r)}
 }

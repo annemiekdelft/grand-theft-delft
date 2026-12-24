@@ -4,20 +4,22 @@ import * as T from 'three';
 // Elk stuk van de Markt is een eigen scène; stukken laden als je in de buurt komt en gaan weer weg als je ver genoeg bent.
 export const buiten=(a,l,h)=>Math.max(l-a,a-h,0);
 export async function bouwSplat({re,sc,lief,stukken,mensen,bomen=[],bijLaden=()=>{}}){
-  const {SparkRenderer,SplatMesh,SplatFileType}=await import('@sparkjsdev/spark');
+  const {SparkRenderer,SplatMesh,SplatFileType,SplatEdit,SplatEditSdf}=await import('@sparkjsdev/spark');
   const o=lief.wereld(0,0,0),x=lief.wereld(1,0,0),hoek=-Math.atan2(x[2]-o[2],x[0]-o[0]);
   const anker=new T.Object3D();anker.position.set(...o);anker.rotation.y=hoek;anker.updateMatrixWorld(true);
   const S=stukken.map(q=>{const h=(q.hoek??0)*Math.PI/180,c=Math.cos(h),n=Math.sin(h);
     // afstand (m) tot het gebied dat Blender van alle kanten heeft gezien; p in de maten van De Liefhebber
     return{...q,stand:'leeg',k:0,naar:r=>-(r.x*n+r.z*c)/Math.max(Math.hypot(r.x,r.z),1e-4),rand:p=>{const X=p.x-q.x,Y=-p.z-q.y,u=X*c+Y*n,w=X*n-Y*c;return Math.max(Math.abs(u)-q.b/2,-w,w-q.d-1.5)},ver:q.zone??(p=>{const X=p.x-q.x,Y=-p.z-q.y,u=X*c+Y*n,w=X*n-Y*c;return Math.hypot(buiten(u,-q.b/2,q.b/2),buiten(p.y,.2,4.2),buiten(w,1.2,q.d+1.5))})}});
+  // één plek waar de puntjes wegvallen: daar staat het losse glas dat je kunt pakken
+  const WEG=[0,-99,0],leegte=()=>{const e=new SplatEdit({softEdge:.004}),d=[[.074,.103,.108],[.05,.1,.085]].map(([radius,half,y])=>{const s=new SplatEditSdf({type:'cylinder',opacity:0,radius});s.scale.set(1,half,1);s.dy=y;e.addSdf(s);return s});e.zet=p=>d.forEach(s=>s.position.set(p[0],p[1]+s.dy,p[2]));e.zet(WEG);return e};
   async function laad(q){q.stand='laadt';try{
     const delen=await Promise.all(q.urls.map(async u=>{const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);return new Uint8Array(await r.arrayBuffer())}));
     const meshes=delen.map(fileBytes=>new SplatMesh({fileBytes,fileType:fileBytes[0]===80?SplatFileType.PCSOGSZIP:SplatFileType.SPZ}));await Promise.all(meshes.map(m=>m.initialized));
     const wereld=new T.Scene(),wrap=new T.Group();wrap.position.copy(anker.position);wrap.rotation.y=hoek;for(const m of meshes){m.rotation.x=-Math.PI/2;if(q.licht)m.recolor.setScalar(q.licht);wrap.add(m)}wereld.add(wrap);
     const spark=new SparkRenderer({renderer:re,sortRadial:true,maxStdDev:Math.sqrt(7),minAlpha:1.5/255,enableLod:false,clipXY:1.12});wereld.add(spark);
     Object.defineProperty(spark.uniforms.encodeLinear,'value',{get:()=>false,set(){}}); // Spark zou de kleuren anders nog eens omzetten
-    Object.assign(q,{meshes,wereld,spark,stand:'klaar',warm:0});bijLaden(q)}catch(e){q.stand='fout';q.weer=performance.now()+15000;console.warn('stuk uit Blender-beelden niet geladen',q.naam,e)}}
-  function ruim(q){for(const m of q.meshes)m.dispose?.();q.spark.dispose?.();q.meshes=q.wereld=q.spark=null;q.stand='leeg';q.k=0}
+    const gat=leegte();wereld.add(gat);Object.assign(q,{gat,meshes,wereld,spark,stand:'klaar',warm:0});bijLaden(q)}catch(e){q.stand='fout';q.weer=performance.now()+15000;console.warn('stuk uit Blender-beelden niet geladen',q.naam,e)}}
+  function ruim(q){for(const m of q.meshes)m.dispose?.();q.spark.dispose?.();q.meshes=q.wereld=q.spark=q.gat=null;q.stand='leeg';q.k=0}
   let volgende=0;
   function beheer(p){const nu=performance.now();if(nu<volgende)return;volgende=nu+300;
     const rij=S.map(q=>[q.ver(p),q]).sort((a,b)=>a[0]-b[0]);
@@ -33,6 +35,7 @@ export async function bouwSplat({re,sc,lief,stukken,mensen,bomen=[],bijLaden=()=
   const bs=new T.Scene();for(const b of bomen){const m=new T.MeshBasicMaterial({map:b.material.map,alphaTest:b.material.alphaTest,side:T.DoubleSide,colorWrite:false});if(b.material.map)m.onBeforeCompile=s=>b.material.onBeforeCompile(s);const e=new T.InstancedMesh(b.geometry,m,b.count);e.instanceMatrix=b.instanceMatrix;e.boundingSphere=b.boundingSphere;bs.add(e)}
   const s={aan:true,stukken:S,rt,q,forceer:null,k:0,vol:n=>s.aan&&S.some(q=>q.k>=1&&(!n||q.naam===n)),maat(w,h){rt.setSize(w,h)},
     L:[],A:[],i0:0,
+    weg(p){WEG.splice(0,3,...(p??[0,-99,0]));for(const q of S)if(q.gat)q.gat.zet(WEG)},
     // staat dit stuk nu echt volledig in beeld? Een buurstuk dat er helemaal overheen ligt, slaat de rest over
     getekend:n=>{const i=s.L.findIndex(q=>q.naam===n);return i>=s.i0&&i>=0&&s.A[i]>=1},
     // vóór het tekenen van de game: welke stukken komen erbij en hoe sterk
